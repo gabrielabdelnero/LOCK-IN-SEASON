@@ -1,28 +1,16 @@
-
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LOCK IN SEASON</title>
-<style>
-body {
-  background: #fff1f5;
-  color: #692D43;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 80px 20px;
-}
-h1 {
-  font-size: 42px;
-  letter-spacing: 5px;
-}
-</style>
-</head>
-<body>
-<h1>LOCK IN.</h1>
-<h2>YOUR PERSONAL FITNESS CLUB</h2>
-<p>Strong. Consistent. Healthy.</p>
-<p>Coming soon...</p>
-</body>
-</html>
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LOCK IN | Fitness</title><style>*{box-sizing:border-box}body{margin:0;background:#faf5f0;color:#43252e;font:15px system-ui}header{background:#692d43;color:#fff;padding:28px 20px}h1{font-size:38px;letter-spacing:4px;margin:0}nav{display:flex;gap:8px;overflow:auto;padding:12px;position:sticky;top:0;background:#faf5f0;z-index:2}button{border:0;border-radius:12px;padding:12px;background:#ead3da;color:#57263a;font-weight:700;cursor:pointer}button.active{background:#692d43;color:white}main{max-width:900px;margin:auto;padding:16px}section,details{background:white;border:1px solid #eadce0;border-radius:16px;padding:16px;margin:12px 0}summary{font-weight:750;cursor:pointer}h2{margin-top:0}small{color:#795d66}label{display:block;padding:8px 0}input[type=number],input[type=date]{width:100%;padding:8px;border:1px solid #d8c2ca;border-radius:8px}input[type=checkbox]{accent-color:#692d43}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:9px 4px;border-bottom:1px solid #eee;font-size:13px}.sets{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.set{background:#faf5f0;padding:7px;border-radius:8px}.muted{color:#795d66} .pill{background:#f0dce2;padding:8px;border-radius:8px;display:inline-block} </style><header><small style="color:#f5dce5">YOUR PERSONAL FITNESS CLUB</small><h1>LOCK IN.</h1><p>Strong • Consistent • Healthy</p></header><nav id="nav"></nav><main id="main"></main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const db=supabase.createClient('https://nsylpqmhfcelommcjfik.supabase.co','sb_publishable_FBL-NwjsoXUemYXFryXllA_nDpsdzso');
+const main=document.querySelector('#main'),nav=document.querySelector('#nav');let user=null,plan=null,logs=[],tab='Home';const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const date=()=>new Date().toLocaleDateString('en-CA');
+function msg(t){document.querySelector('#status').textContent=t}function field(n,l,type='text'){return `<label>${l}<input required name="${n}" type="${type}" style="width:100%;padding:10px;border:1px solid #d8c2ca;border-radius:8px"></label>`}
+async function load(){let {data,error}=await db.from('fitness_logs').select('*').order('created_at',{ascending:false});if(error)throw error;logs=data;plan=logs.find(x=>x.category==='profile'&&x.data.plan)?.data.plan||null;render()}
+async function submit(category,data,dt=date()){let {error}=await db.from('fitness_logs').insert({category,data,log_date:dt});if(error)throw error;await load();msg('Salvo online!')}
+function render(){nav.innerHTML='';if(!user){main.innerHTML=`<section><h2>Seu espaço privado</h2><form id="login">${field('email','Email','email')}${field('password','Senha','password')}<button>Entrar</button></form><p id="status"></p></section>`;document.querySelector('#login').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target);let {data,error}=await db.auth.signInWithPassword({email:f.get('email'),password:f.get('password')});if(error)return msg(error.message);user=data.user;try{await load()}catch(e){msg(e.message)}};return}
+nav.innerHTML=['Home','Treinos','Nutrição','Meal prep','Metas','Histórico'].map(t=>`<button class="${tab===t?'active':''}" data-tab="${t}">${t}</button>`).join('')+'<button id="logout">Sair</button>';nav.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});document.querySelector('#logout').onclick=async()=>{await db.auth.signOut();user=null;plan=null;logs=[];render()};let h='<p id="status" role="status"></p>';if(!plan)h+='<section><h2>Importar plano privado</h2><p>Selecione seu arquivo JSON de plano. Ele será salvo na sua conta, não no GitHub.</p><input id="import" type="file" accept=".json"></section>';
+if(tab==='Home'){h+='<section><h2>Semana de treino</h2>'+ (plan?plan.days.map((d,i)=>`<p>${esc(d)} · ${esc(plan.names[i])}</p>`).join(''):'Importe seu plano.')+'</section><section><h2>Daily tracker</h2><form data-cat="daily_tracker">'+field('log_date','Data','date')+field('water','Água (mL)','number')+field('sleep','Sono (horas)','number')+'<label><input name="creatine" type="checkbox"> Creatina</label><label><input name="training" type="checkbox"> Treino ou descanso planejado</label><button>Submit</button></form></section><section><h2>Check-in</h2><form data-cat="checkin">'+field('log_date','Data','date')+'<label>Como você está?<textarea name="notes" required style="width:100%"></textarea></label><button>Submit</button></form></section>'}
+if(tab==='Treinos'&&plan){h+=plan.days.map((d,i)=>`<details><summary>${esc(d)} · ${esc(plan.names[i])}</summary><p>${esc(plan.warm[i])}</p>${plan.workouts[i].map(e=>`<section><b>${esc(e[0])}</b><p>${esc(e[2])} · ${esc(e[3])}</p><form data-cat="workout"><input type="hidden" name="exercise" value="${esc(e[0])}">${field('log_date','Data','date')}<div class="sets">${e[1].split('|').map((r,k)=>`<div class="set">S${k+1}: ${esc(r)}<label>lb<input name="s${k+1}_lb" type="number" min="0" step="any"></label><label>Reps/s<input name="s${k+1}_reps" type="number" min="0" step="any"></label></div>`).join('')}</div><button>Submit</button></form></section>`).join('')}<p>${esc(plan.stretch[i])}</p></details>`).join('')}
+if(tab==='Nutrição'){if(plan)h+='<section><h2>Cardápio</h2>'+plan.menu.map(m=>`<details><summary>${esc(m.day)}</summary><p>Café: ${esc(m.breakfast)}</p><p>Almoço: ${esc(m.lunch)}</p><p>Jantar: ${esc(m.dinner)}</p></details>`).join('')+`<p>${esc(plan.snacks)}</p></section>`;h+='<section><h2>Registrar refeição</h2><form data-cat="nutrition">'+field('log_date','Data','date')+field('meal','Refeição')+field('food','Alimentos e porções')+'<button>Submit</button></form></section>'}
+if(tab==='Meal prep'&&plan)h+='<section><h2>Meal prep</h2>'+plan.prep.map(x=>`<p>${esc(x)}</p>`).join('')+'</section>';
+if(tab==='Metas')h+='<section><h2>Strength goals</h2><form data-cat="strength_goal">'+field('log_date','Data','date')+field('goal','Meta ou conquista')+field('result','Resultado')+'<button>Submit</button></form></section>';
+if(tab==='Histórico')h+='<section><h2>Histórico online</h2>'+logs.filter(x=>x.category!=='profile').map(x=>`<details><summary>${esc(x.log_date)} · ${esc(x.category)}</summary><pre style="white-space:pre-wrap">${esc(JSON.stringify(x.data,null,2))}</pre></details>`).join('')+'<button id="export">Exportar registros</button></section>';if(plan)h+=`<section><small>${esc(plan.notes)}</small></section>`;main.innerHTML=h;main.querySelectorAll('input[type=date]').forEach(x=>x.value=date());main.querySelectorAll('form[data-cat]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();let b=f.querySelector('button');b.disabled=true;let data=Object.fromEntries(new FormData(f)),dt=data.log_date;delete data.log_date;try{await submit(f.dataset.cat,data,dt)}catch(e){msg(e.message);b.disabled=false}});let imp=document.querySelector('#import');if(imp)imp.onchange=async()=>{try{let p=JSON.parse(await imp.files[0].text());if(!Array.isArray(p.days)||!Array.isArray(p.workouts)||!Array.isArray(p.menu))throw Error('Plano inválido');await submit('profile',{plan:p})}catch(e){msg(e.message)}};let ex=document.querySelector('#export');if(ex)ex.onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(logs,null,2)],{type:'application/json'}));a.download='lock-in-registros.json';a.click();URL.revokeObjectURL(a.href)}}
+(async()=>{let {data}=await db.auth.getSession();user=data.session?.user||null;render();if(user)try{await load()}catch(e){msg(e.message)}})();
+</script></html>
